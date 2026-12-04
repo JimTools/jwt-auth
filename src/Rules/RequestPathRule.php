@@ -22,11 +22,12 @@ final class RequestPathRule implements RuleInterface
 
     public function __invoke(ServerRequestInterface $request): bool
     {
-        $uri = '/' . $request->getUri()->getPath();
+        $uri = rawurldecode('/' . $request->getUri()->getPath());
         $uri = preg_replace('#/+#', '/', $uri);
+        $canIgnore = preg_match('#/\.{1,2}(/|$)#', $uri) !== 1;
 
         // If request path is matches ignore should not authenticate.
-        foreach ($this->ignore as $ignore) {
+        foreach ($canIgnore ? $this->ignore : [] as $ignore) {
             $ignore = rtrim($ignore, '/');
             if ((bool) preg_match("@^{$ignore}(/.*)?$@", (string) $uri)) {
                 return false;

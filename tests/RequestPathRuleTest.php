@@ -7,6 +7,7 @@ namespace JimTools\JwtAuth\Test;
 use JimTools\JwtAuth\Rules\RequestPathRule;
 use Laminas\Diactoros\ServerRequestFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -183,5 +184,27 @@ final class RequestPathRuleTest extends TestCase
         );
 
         self::assertTrue($rule($request));
+    }
+
+    #[DataProvider('provideShouldHandleEncodingCorrectlyCases')]
+    public function testShouldHandleEncodingCorrectly(string $uri, bool $expected): void
+    {
+        $request = (new ServerRequestFactory())->createServerRequest('GET', $uri);
+
+        $rule = new RequestPathRule(['/admin'], ['/admin/public']);
+
+        self::assertSame($expected, $rule($request));
+    }
+
+    public static function provideShouldHandleEncodingCorrectlyCases(): iterable
+    {
+        return [
+            ['https://example.com/%61dmin/users', true],
+            ['https://example.com/admin%2Fusers', true],
+            ['https://example.com/adm%69n/users', true],
+            ['https://example.com/admin/public/%2e%2e/users', true],
+            ['https://example.com/admin/public%2F..%2Fusers', true],
+            ['https://example.com/admin/%70ublic/info', false],
+        ];
     }
 }
