@@ -209,4 +209,28 @@ class RequestPathTest extends TestCase
 
         $this->assertTrue($rule($request));
     }
+
+    /**
+     * @dataProvider encodedProvider
+     */
+    public function testShouldHandleEncodingCorrectly(string $uri, bool $expected): void
+    {
+        $request = (new ServerRequestFactory())->createServerRequest('GET', $uri);
+
+        $rule = new RequestPathRule(['path' => ['/admin'], 'ignore' => ['/admin/public']]);
+
+        self::assertSame($expected, $rule($request));
+    }
+
+    public static function encodedProvider(): array
+    {
+        return [
+            ['https://example.com/%61dmin/users', true],
+            ['https://example.com/admin%2Fusers', true],
+            ['https://example.com/adm%69n/users', true],
+            ['https://example.com/admin/public/%2e%2e/users', true],
+            ['https://example.com/admin/public%2F..%2Fusers', true],
+            ['https://example.com/admin/%70ublic/info', false]
+        ];
+    }
 }
